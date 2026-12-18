@@ -153,6 +153,12 @@ class _HomePageState extends ConsumerState<HomePage> {
             value: _subscribed,
             onChanged: _updatingTopic ? null : _toggleTopic,
           ),
+          const SizedBox(height: 4),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.smart_toy_outlined),
+            label: const Text('Tanya Asisten AI Kampus'),
+            onPressed: () => context.go(AppRoutes.aiChat),
+          ),
           const Divider(),
           const SizedBox(height: 8),
           const Text(
