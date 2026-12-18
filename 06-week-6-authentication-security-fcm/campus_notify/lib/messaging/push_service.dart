@@ -1,17 +1,38 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+
+import '../routes.dart';
 
 final _local = FlutterLocalNotificationsPlugin();
 
-const AndroidNotificationChannel highImportanceChannel = AndroidNotificationChannel(
+const AndroidNotificationChannel highImportanceChannel =
+    AndroidNotificationChannel(
   'high_importance_channel',
   'High Importance Notifications',
   description: 'Channel ini digunakan untuk notifikasi penting kampus.',
   importance: Importance.max,
 );
 
+const String campusAnnouncementTopic = 'pengumuman-kampus';
+
 String? currentFcmToken;
 String? pendingDeepLink;
+void Function(String route)? _onSelectNotificationRoute;
+
+/// Handler background wajib berupa fungsi top-level dengan @pragma('vm:entry-point')
+/// karena berjalan di isolate terpisah (tidak boleh mengakses BuildContext / Riverpod).
+@pragma('vm:entry-point')
+Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  debugPrint(
+    'FCM background message diterima: ${message.messageId}, '
+    'route=${routeFromMessage(message.data)}',
+  );
+}
+
+void registerBackgroundHandler() {
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+}
 
 Future<bool> requestNotificationPermission() async {
   final settings = await FirebaseMessaging.instance.requestPermission(
@@ -32,8 +53,14 @@ Future<void> initLocalNotifications() async {
   await _local.initialize(
     settings: const InitializationSettings(android: android, iOS: ios),
     onDidReceiveNotificationResponse: (response) {
-      // Klik banner foreground -> teruskan payload ke router.
-      pendingDeepLink = response.payload;
+      final payload = response.payload;
+      if (payload != null && payload.isNotEmpty) {
+        if (_onSelectNotificationRoute != null) {
+          _onSelectNotificationRoute!(payload);
+        } else {
+          pendingDeepLink = payload;
+        }
+      }
     },
   );
 
@@ -42,33 +69,66 @@ Future<void> initLocalNotifications() async {
       .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>()
       ?.createNotificationChannel(highImportanceChannel);
+}
 
-  // Listener untuk pesan FCM saat aplikasi di Foreground
-  FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+/// Mengaktifkan listener untuk state Foreground (onMessage) dan Background (onMessageOpenedApp).
+void listenForeground(void Function(String route) go) {
+  _onSelectNotificationRoute = go;
+
+  // 1. Foreground: sistem TIDAK menampilkan banner otomatis,
+  //    jadi tampilkan manual via flutter_local_notifications.
+  FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
+    final route = routeFromMessage(message.data);
     final notification = message.notification;
-    if (notification != null) {
-      _local.show(
-        id: notification.hashCode,
-        title: notification.title,
-        body: notification.body,
-        notificationDetails: NotificationDetails(
-          android: AndroidNotificationDetails(
-            highImportanceChannel.id,
-            highImportanceChannel.name,
-            channelDescription: highImportanceChannel.description,
-            importance: Importance.max,
-            priority: Priority.high,
-            icon: '@mipmap/ic_launcher',
-          ),
+    final title =
+        notification?.title ?? message.data['title']?.toString() ?? 'Pengumuman Kampus';
+    final body =
+        notification?.body ?? message.data['body']?.toString() ?? '';
+
+    await _local.show(
+      id: message.hashCode,
+      title: title,
+      body: body,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          highImportanceChannel.id,
+          highImportanceChannel.name,
+          channelDescription: highImportanceChannel.description,
+          importance: Importance.max,
+          priority: Priority.high,
+          icon: '@mipmap/ic_launcher',
         ),
-        payload: message.data['route'] ?? message.data['id'],
-      );
-    }
+        iOS: const DarwinNotificationDetails(),
+      ),
+      payload: route,
+    );
+  });
+
+  // 2. Background -> notifikasi diklik pengguna.
+  FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+    go(routeFromMessage(message.data));
   });
 }
 
-Future<void> initFcmToken({required Future<void> Function(String token) onToken}) async {
-  // 1. Ambil token saat ini dan simpan
+/// Menangani klik notifikasi saat aplikasi dibuka dari kondisi Terminated.
+Future<void> handleTerminated(void Function(String route) go) async {
+  final initial = await FirebaseMessaging.instance.getInitialMessage();
+  if (initial != null) {
+    go(routeFromMessage(initial.data));
+    return;
+  }
+
+  if (pendingDeepLink != null && pendingDeepLink!.isNotEmpty) {
+    final route = pendingDeepLink!;
+    pendingDeepLink = null;
+    go(route);
+  }
+}
+
+Future<void> initFcmToken({
+  required Future<void> Function(String token) onToken,
+}) async {
+  // 1. Ambil token saat ini dan kirim ke backend.
   final token = await FirebaseMessaging.instance.getToken();
   currentFcmToken = token;
   if (token != null) await onToken(token);
@@ -79,6 +139,14 @@ Future<void> initFcmToken({required Future<void> Function(String token) onToken}
     onToken(newToken);
   });
 
-  // 3. Langganan topik kampus (mis. semua mahasiswa angkatan).
-  await FirebaseMessaging.instance.subscribeToTopic('pengumuman-kampus');
+  // 3. Langganan topik kampus secara default.
+  await subscribeAnnouncementTopic();
+}
+
+Future<void> subscribeAnnouncementTopic() async {
+  await FirebaseMessaging.instance.subscribeToTopic(campusAnnouncementTopic);
+}
+
+Future<void> unsubscribeAnnouncementTopic() async {
+  await FirebaseMessaging.instance.unsubscribeFromTopic(campusAnnouncementTopic);
 }

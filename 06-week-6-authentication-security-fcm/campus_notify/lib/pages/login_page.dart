@@ -38,7 +38,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final authState = ref.watch(authStateProvider);
 
     final displayToken = currentFcmToken != null
-        ? '${currentFcmToken!.substring(0, 15)}... (Aktif)'
+        ? '${currentFcmToken!.substring(0, 12)}... (Aktif)'
         : 'Memuat token...';
 
     return Scaffold(

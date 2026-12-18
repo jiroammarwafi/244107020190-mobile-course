@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../routes.dart';
+
 class AnnouncementPage extends StatelessWidget {
   const AnnouncementPage({required this.id, super.key});
 
@@ -17,7 +19,7 @@ class AnnouncementPage extends StatelessWidget {
             if (context.canPop()) {
               context.pop();
             } else {
-              context.go('/');
+              context.go(AppRoutes.home);
             }
           },
         ),
@@ -47,7 +49,7 @@ class AnnouncementPage extends StatelessWidget {
               child: ElevatedButton.icon(
                 icon: const Icon(Icons.home),
                 label: const Text('Kembali ke Beranda'),
-                onPressed: () => context.go('/'),
+                onPressed: () => context.go(AppRoutes.home),
               ),
             ),
           ],

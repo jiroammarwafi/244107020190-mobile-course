@@ -5,14 +5,53 @@ import 'package:go_router/go_router.dart';
 
 import '../messaging/push_service.dart';
 import '../providers/auth_provider.dart';
+import '../routes.dart';
 
-class HomePage extends ConsumerWidget {
+class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends ConsumerState<HomePage> {
+  bool _subscribed = true;
+  bool _updatingTopic = false;
+
+  Future<void> _toggleTopic(bool value) async {
+    setState(() => _updatingTopic = true);
+    try {
+      if (value) {
+        await subscribeAnnouncementTopic();
+      } else {
+        await unsubscribeAnnouncementTopic();
+      }
+      if (!mounted) return;
+      setState(() => _subscribed = value);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            value
+                ? 'Berlangganan topik "$campusAnnouncementTopic"'
+                : 'Berhenti berlangganan topik "$campusAnnouncementTopic"',
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal memperbarui langganan topik: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _updatingTopic = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final displayToken = currentFcmToken != null
-        ? '${currentFcmToken!.substring(0, 15)}... (Aktif)'
+        ? '${currentFcmToken!.substring(0, 12)}... (Aktif)'
         : 'Memuat token...';
 
     return Scaffold(
@@ -39,12 +78,16 @@ class HomePage extends ConsumerWidget {
                   const Text(
                     'Status: Terotentikasi & Siap Menerima Notifikasi',
                     style: TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.bold),
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Perangkat Anda telah berlangganan topik "pengumuman-kampus".',
-                    style: TextStyle(color: Colors.white70),
+                  Text(
+                    _subscribed
+                        ? 'Perangkat berlangganan topik "$campusAnnouncementTopic".'
+                        : 'Langganan topik "$campusAnnouncementTopic" dinonaktifkan.',
+                    style: const TextStyle(color: Colors.white70),
                   ),
                   const SizedBox(height: 12),
                   Container(
@@ -69,15 +112,20 @@ class HomePage extends ConsumerWidget {
                         ),
                         if (currentFcmToken != null)
                           IconButton(
-                            icon: const Icon(Icons.copy,
-                                color: Colors.white, size: 16),
+                            icon: const Icon(
+                              Icons.copy,
+                              color: Colors.white,
+                              size: 16,
+                            ),
                             tooltip: 'Salin Token',
                             onPressed: () {
                               Clipboard.setData(
-                                  ClipboardData(text: currentFcmToken!));
+                                ClipboardData(text: currentFcmToken!),
+                              );
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
-                                  content: Text('FCM Token disalin ke clipboard!'),
+                                  content:
+                                      Text('FCM Token disalin ke clipboard!'),
                                   duration: Duration(seconds: 2),
                                 ),
                               );
@@ -90,7 +138,15 @@ class HomePage extends ConsumerWidget {
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
+          SwitchListTile(
+            title: const Text('Notifikasi Broadcast Kampus'),
+            subtitle: const Text('Topik: $campusAnnouncementTopic'),
+            value: _subscribed,
+            onChanged: _updatingTopic ? null : _toggleTopic,
+          ),
+          const Divider(),
+          const SizedBox(height: 8),
           const Text(
             'Daftar Pengumuman Terbaru:',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -102,7 +158,7 @@ class HomePage extends ConsumerWidget {
             subtitle:
                 const Text('ID: 101 - Klik untuk melihat rincian deep link'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.go('/pengumuman/101'),
+            onTap: () => context.go(AppRoutes.announcement('101')),
           ),
           const Divider(),
           ListTile(
@@ -112,7 +168,7 @@ class HomePage extends ConsumerWidget {
             subtitle:
                 const Text('ID: 102 - Klik untuk melihat rincian deep link'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.go('/pengumuman/102'),
+            onTap: () => context.go(AppRoutes.announcement('102')),
           ),
         ],
       ),
