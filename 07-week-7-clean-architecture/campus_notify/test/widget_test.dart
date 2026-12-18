@@ -103,4 +103,57 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'HomePage memfilter pengumuman dan menampilkan empty state search',
+    (WidgetTester tester) async {
+      final sample = [
+        Announcement(
+          id: '101',
+          title: 'Jadwal Ujian Tengah Semester',
+          body: 'UTS dimulai pekan depan.',
+          publishedAt: DateTime(2026, 11, 10),
+          category: 'Akademik',
+        ),
+        Announcement(
+          id: '102',
+          title: 'Pengumuman Beasiswa Prestasi',
+          body: 'Pendaftaran beasiswa dibuka.',
+          publishedAt: DateTime(2026, 11, 11),
+          category: 'Kemahasiswaan',
+        ),
+      ];
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            announcementRepositoryProvider.overrideWithValue(
+              _FakeAnnouncementRepo(items: sample),
+            ),
+            pushRepositoryProvider.overrideWithValue(_FakePushRepo()),
+          ],
+          child: const MaterialApp(home: HomePage()),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(find.text('Jadwal Ujian Tengah Semester'), findsOneWidget);
+      expect(find.text('Pengumuman Beasiswa Prestasi'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'beasiswa');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pengumuman Beasiswa Prestasi'), findsOneWidget);
+      expect(find.text('Jadwal Ujian Tengah Semester'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'zzz-tidak-ada');
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Tidak ada pengumuman yang cocok dengan "zzz-tidak-ada".'),
+        findsOneWidget,
+      );
+    },
+  );
 }
