@@ -7,7 +7,7 @@ import '../datasources/api_errors.dart';
 import '../models/announcement_model.dart';
 
 class AnnouncementRepositoryImpl implements AnnouncementRepository {
-  AnnouncementRepositoryImpl({required Dio dio}) : _dio = dio;
+  AnnouncementRepositoryImpl({required this._dio});
 
   // Disiapkan untuk integrasi API kampus nyata (saat ini memakai fallback data lokal).
   // ignore: unused_field
@@ -17,8 +17,7 @@ class AnnouncementRepositoryImpl implements AnnouncementRepository {
     {
       'id': '101',
       'title': 'Jadwal Ujian Tengah Semester',
-      'body':
-          'Pelaksanaan UTS semester ganjil dimulai pekan depan. Cek ruang ujian di SIAKAD.',
+      'body': 'Pelaksanaan UTS semester ganjil dimulai pekan depan. Cek ruang ujian di SIAKAD.',
       'published_at': '2026-11-10T08:00:00.000Z',
       'category': 'Akademik',
     },
@@ -41,7 +40,7 @@ class AnnouncementRepositoryImpl implements AnnouncementRepository {
 
   @override
   Future<({List<Announcement> items, Failure? failure})>
-      fetchAnnouncements() async {
+  fetchAnnouncements() async {
     try {
       await Future.delayed(const Duration(milliseconds: 200));
       final items = _mockPayload

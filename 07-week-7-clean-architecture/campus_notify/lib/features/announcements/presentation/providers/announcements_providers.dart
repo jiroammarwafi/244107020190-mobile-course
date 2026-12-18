@@ -31,10 +31,13 @@ final announcementsProvider = FutureProvider<List<Announcement>>((ref) async {
   return result.items;
 });
 
-final announcementByIdProvider =
-    FutureProvider.family<Announcement, String>((ref, id) async {
-  final result =
-      await ref.watch(announcementRepositoryProvider).fetchAnnouncementById(id);
+final announcementByIdProvider = FutureProvider.family<Announcement, String>((
+  ref,
+  id,
+) async {
+  final result = await ref
+      .watch(announcementRepositoryProvider)
+      .fetchAnnouncementById(id);
   if (result.failure != null || result.item == null) {
     throw Exception(result.failure?.message ?? 'Pengumuman tidak ditemukan');
   }

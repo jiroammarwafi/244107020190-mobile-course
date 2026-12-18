@@ -18,10 +18,14 @@ Failure mapDioErrorToFailure(DioException error) {
     case DioExceptionType.badResponse:
       final status = error.response?.statusCode;
       if (status == 401) {
-        return const AuthFailure('Sesi Anda telah berakhir. Silakan login kembali.');
+        return const AuthFailure(
+          'Sesi Anda telah berakhir. Silakan login kembali.',
+        );
       }
       if (status == 403) {
-        return const AuthFailure('Anda tidak memiliki izin untuk mengakses data ini.');
+        return const AuthFailure(
+          'Anda tidak memiliki izin untuk mengakses data ini.',
+        );
       }
       if (status == 404) {
         return const NetworkFailure('Data pengumuman tidak ditemukan.');
@@ -37,6 +41,8 @@ Failure mapDioErrorToFailure(DioException error) {
     case DioExceptionType.badCertificate:
       return const NetworkFailure('Sertifikat keamanan server tidak valid.');
     case DioExceptionType.unknown:
-      return const NetworkFailure('Terjadi kesalahan jaringan yang tidak diketahui.');
+      return const NetworkFailure(
+        'Terjadi kesalahan jaringan yang tidak diketahui.',
+      );
   }
 }

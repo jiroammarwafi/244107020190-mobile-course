@@ -41,8 +41,8 @@ class _HomePageState extends ConsumerState<HomePage> {
           failure != null
               ? failure.message
               : value
-                  ? 'Berlangganan topik "$_announcementTopic"'
-                  : 'Berhenti berlangganan topik "$_announcementTopic"',
+              ? 'Berlangganan topik "$_announcementTopic"'
+              : 'Berhenti berlangganan topik "$_announcementTopic"',
         ),
         duration: const Duration(seconds: 2),
       ),
@@ -168,23 +168,33 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ),
               ],
             ),
-            data: (items) => Column(
-              children: [
-                for (var i = 0; i < items.length; i++) ...[
-                  if (i > 0) const Divider(),
-                  ListTile(
-                    leading: const Icon(Icons.campaign, color: Colors.blue),
-                    title: Text(items[i].title),
-                    subtitle: Text(
-                      '${items[i].category} • ${formatAnnouncementDate(items[i].publishedAt)}',
+            data: (items) => items.isEmpty
+                ? const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24.0),
+                    child: Center(
+                      child: Text('Belum ada pengumuman kampus saat ini.'),
                     ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () =>
-                        context.go(AppRoutes.announcement(items[i].id)),
+                  )
+                : Column(
+                    children: [
+                      for (var i = 0; i < items.length; i++) ...[
+                        if (i > 0) const Divider(),
+                        ListTile(
+                          leading: const Icon(
+                            Icons.campaign,
+                            color: Colors.blue,
+                          ),
+                          title: Text(items[i].title),
+                          subtitle: Text(
+                            '${items[i].category} • ${formatAnnouncementDate(items[i].publishedAt)}',
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () =>
+                              context.go(AppRoutes.announcement(items[i].id)),
+                        ),
+                      ],
+                    ],
                   ),
-                ],
-              ],
-            ),
           ),
         ],
       ),

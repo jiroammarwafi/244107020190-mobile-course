@@ -33,30 +33,28 @@ class FakeAuthRepository implements AuthRepository {
   Future<Failure?> logout() async => null;
 
   @override
-  Future<({String? accessToken, Failure? failure})> refreshAccessToken() async =>
-      (accessToken: 'new-acc', failure: null);
+  Future<({String? accessToken, Failure? failure})>
+  refreshAccessToken() async => (accessToken: 'new-acc', failure: null);
 }
 
 void main() {
-  test('LoginUser menolak email tidak valid sebelum memanggil repository',
-      () async {
-    final repo = FakeAuthRepository();
-    final result = await LoginUser(repo).call(
-      email: 'bukan-email',
-      password: 'password123',
-    );
+  test(
+    'LoginUser menolak email tidak valid sebelum memanggil repository',
+    () async {
+      final repo = FakeAuthRepository();
+      final result = await LoginUser(repo)
+          .call(email: 'bukan-email', password: 'password123');
 
-    expect(result.failure, isA<AuthFailure>());
-    expect(result.session, isNull);
-    expect(repo.called, isFalse);
-  });
+      expect(result.failure, isA<AuthFailure>());
+      expect(result.session, isNull);
+      expect(repo.called, isFalse);
+    },
+  );
 
   test('LoginUser meneruskan sesi saat kredensial valid', () async {
     final repo = FakeAuthRepository();
-    final result = await LoginUser(repo).call(
-      email: 'mahasiswa@kampus.ac.id',
-      password: 'password123',
-    );
+    final result = await LoginUser(repo)
+        .call(email: 'mahasiswa@kampus.ac.id', password: 'password123');
 
     expect(result.failure, isNull);
     expect(result.session?.email, 'mahasiswa@kampus.ac.id');
