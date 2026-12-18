@@ -113,11 +113,13 @@ class PushRepositoryImpl implements PushRepository {
         onNavigate(routeFromMessage(message.data));
       });
 
-      // Token lifecycle.
+      // Token lifecycle (mengikuti API getToken & onTokenRefresh pada modul codelab).
+      // ignore: deprecated_member_use
       final token = await FirebaseMessaging.instance.getToken();
       _currentToken = token;
       if (token != null) await onToken(token);
 
+      // ignore: deprecated_member_use
       FirebaseMessaging.instance.onTokenRefresh.listen((newToken) {
         _currentToken = newToken;
         onToken(newToken);
