@@ -29,10 +29,9 @@ class AuthNotifier extends AsyncNotifier<bool> {
   Future<void> login(String email, String password) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
-      final result = await ref.read(loginUserProvider).call(
-            email: email,
-            password: password,
-          );
+      final result = await ref
+          .read(loginUserProvider)
+          .call(email: email, password: password);
       if (result.failure != null) {
         throw Exception(result.failure!.message);
       }

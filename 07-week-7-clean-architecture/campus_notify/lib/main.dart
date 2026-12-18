@@ -19,12 +19,14 @@ void main() async {
 
   await container.read(authStateProvider.future).catchError((_) => false);
 
-  final pushFailure = await container.read(pushRepositoryProvider).initialize(
-    onNavigate: (route) => router.go(route),
-    onToken: (token) async {
-      debugPrint('FCM Token siap: ${formatTokenPreview(token)}');
-    },
-  );
+  final pushFailure = await container
+      .read(pushRepositoryProvider)
+      .initialize(
+        onNavigate: (route) => router.go(route),
+        onToken: (token) async {
+          debugPrint('FCM Token siap: ${formatTokenPreview(token)}');
+        },
+      );
   if (pushFailure != null) {
     debugPrint('Push init info: ${pushFailure.message}');
   }

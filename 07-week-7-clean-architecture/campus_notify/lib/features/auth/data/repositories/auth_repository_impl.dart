@@ -5,8 +5,7 @@ import '../datasources/token_store.dart';
 import '../models/auth_session_model.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
-  AuthRepositoryImpl({required TokenStore tokenStore})
-      : _tokenStore = tokenStore;
+  AuthRepositoryImpl({required this._tokenStore});
 
   final TokenStore _tokenStore;
 

@@ -16,24 +16,24 @@ class AnnouncementModel extends Announcement {
       body: map['body'] as String? ?? '',
       publishedAt:
           DateTime.tryParse(map['published_at'] as String? ?? '') ??
-              DateTime.fromMillisecondsSinceEpoch(0),
+          DateTime.fromMillisecondsSinceEpoch(0),
       category: map['category'] as String? ?? 'Umum',
     );
   }
 
   Map<String, Object?> toMap() => {
-        'id': id,
-        'title': title,
-        'body': body,
-        'published_at': publishedAt.toIso8601String(),
-        'category': category,
-      };
+    'id': id,
+    'title': title,
+    'body': body,
+    'published_at': publishedAt.toIso8601String(),
+    'category': category,
+  };
 
   Announcement toEntity() => Announcement(
-        id: id,
-        title: title,
-        body: body,
-        publishedAt: publishedAt,
-        category: category,
-      );
+    id: id,
+    title: title,
+    body: body,
+    publishedAt: publishedAt,
+    category: category,
+  );
 }
