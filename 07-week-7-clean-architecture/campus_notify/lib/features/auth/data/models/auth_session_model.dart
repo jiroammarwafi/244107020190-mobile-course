@@ -16,14 +16,11 @@ class AuthSessionModel extends AuthSession {
   }
 
   Map<String, Object?> toMap() => {
-        'access': access,
-        'refresh': refresh,
-        'email': email,
-      };
+    'access': access,
+    'refresh': refresh,
+    'email': email,
+  };
 
-  AuthSession toEntity() => AuthSession(
-        access: access,
-        refresh: refresh,
-        email: email,
-      );
+  AuthSession toEntity() =>
+      AuthSession(access: access, refresh: refresh, email: email);
 }

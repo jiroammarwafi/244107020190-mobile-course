@@ -13,7 +13,9 @@ class LoginPage extends ConsumerStatefulWidget {
 }
 
 class _LoginPageState extends ConsumerState<LoginPage> {
-  final _emailController = TextEditingController(text: 'mahasiswa@kampus.ac.id');
+  final _emailController = TextEditingController(
+    text: 'mahasiswa@kampus.ac.id',
+  );
   final _passwordController = TextEditingController(text: 'password123');
   final _formKey = GlobalKey<FormState>();
 
@@ -26,10 +28,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   Future<void> _handleLogin() async {
     if (_formKey.currentState?.validate() ?? false) {
-      await ref.read(authStateProvider.notifier).login(
-            _emailController.text.trim(),
-            _passwordController.text.trim(),
-          );
+      await ref
+          .read(authStateProvider.notifier)
+          .login(_emailController.text.trim(), _passwordController.text.trim());
     }
   }
 

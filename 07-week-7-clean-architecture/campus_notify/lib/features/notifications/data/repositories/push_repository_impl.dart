@@ -10,11 +10,11 @@ final _local = FlutterLocalNotificationsPlugin();
 
 const AndroidNotificationChannel highImportanceChannel =
     AndroidNotificationChannel(
-  'high_importance_channel',
-  'High Importance Notifications',
-  description: 'Channel ini digunakan untuk notifikasi penting kampus.',
-  importance: Importance.max,
-);
+      'high_importance_channel',
+      'High Importance Notifications',
+      description: 'Channel ini digunakan untuk notifikasi penting kampus.',
+      importance: Importance.max,
+    );
 
 const String campusAnnouncementTopic = 'pengumuman-kampus';
 
@@ -74,14 +74,16 @@ class PushRepositoryImpl implements PushRepository {
 
       await _local
           .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin>()
+            AndroidFlutterLocalNotificationsPlugin
+          >()
           ?.createNotificationChannel(highImportanceChannel);
 
       // Foreground: tampilkan banner lokal manual.
       FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
         final route = routeFromMessage(message.data);
         final notification = message.notification;
-        final title = notification?.title ??
+        final title =
+            notification?.title ??
             message.data['title']?.toString() ??
             'Pengumuman Kampus';
         final body =
@@ -121,7 +123,9 @@ class PushRepositoryImpl implements PushRepository {
         onToken(newToken);
       });
 
-      await FirebaseMessaging.instance.subscribeToTopic(campusAnnouncementTopic);
+      await FirebaseMessaging.instance.subscribeToTopic(
+        campusAnnouncementTopic,
+      );
 
       // Terminated -> dibuka dari notifikasi.
       final initial = await FirebaseMessaging.instance.getInitialMessage();
