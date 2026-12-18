@@ -1,4 +1,7 @@
 import 'package:campus_notify/core/failures.dart';
+import 'package:campus_notify/features/ai_assistant/domain/repositories/ai_repository.dart';
+import 'package:campus_notify/features/ai_assistant/presentation/pages/ai_chat_page.dart';
+import 'package:campus_notify/features/ai_assistant/presentation/providers/ai_providers.dart';
 import 'package:campus_notify/features/announcements/domain/entities/announcement.dart';
 import 'package:campus_notify/features/announcements/domain/repositories/announcement_repository.dart';
 import 'package:campus_notify/features/announcements/presentation/pages/announcement_page.dart';
@@ -53,6 +56,35 @@ class _FakePushRepo implements PushRepository {
 
   @override
   Future<Failure?> unsubscribeTopic(String topic) async => null;
+}
+
+class _FakeAiRepo implements AiRepository {
+  _FakeAiRepo({this.fail = false});
+
+  final bool fail;
+
+  @override
+  Future<({String? reply, Failure? failure})> ask({
+    required String question,
+    String? contextSummary,
+  }) async {
+    if (fail) {
+      return (
+        reply: null,
+        failure: const AuthFailure('API key belum diatur (simulasi).'),
+      );
+    }
+    return (reply: 'UTS dimulai pekan depan.', failure: null);
+  }
+
+  @override
+  Future<Failure?> clearApiKey() async => null;
+
+  @override
+  Future<bool> hasApiKey() async => !fail;
+
+  @override
+  Future<Failure?> saveApiKey(String apiKey) async => null;
 }
 
 void main() {
@@ -152,6 +184,44 @@ void main() {
 
       expect(
         find.text('Tidak ada pengumuman yang cocok dengan "zzz-tidak-ada".'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'AiChatPage menampilkan mode fallback lokal saat AI API tidak tersedia',
+    (WidgetTester tester) async {
+      final sample = [
+        Announcement(
+          id: '101',
+          title: 'Jadwal Ujian Tengah Semester',
+          body: 'UTS dimulai pekan depan.',
+          publishedAt: DateTime(2026, 11, 10),
+          category: 'Akademik',
+        ),
+      ];
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            announcementRepositoryProvider.overrideWithValue(
+              _FakeAnnouncementRepo(items: sample),
+            ),
+            aiRepositoryProvider.overrideWithValue(_FakeAiRepo(fail: true)),
+          ],
+          child: const MaterialApp(home: AiChatPage()),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Jadwal UTS?'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('[Mode Fallback Lokal]'), findsOneWidget);
+      expect(
+        find.textContaining('Jadwal Ujian Tengah Semester'),
         findsOneWidget,
       );
     },
