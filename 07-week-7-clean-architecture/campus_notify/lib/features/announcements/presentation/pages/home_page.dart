@@ -19,8 +19,15 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
+  final _searchController = TextEditingController();
   bool _subscribed = true;
   bool _updatingTopic = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   Future<void> _toggleTopic(bool value) async {
     setState(() => _updatingTopic = true);
@@ -53,7 +60,8 @@ class _HomePageState extends ConsumerState<HomePage> {
   Widget build(BuildContext context) {
     final tokenPreview = ref.watch(fcmTokenPreviewProvider);
     final rawToken = ref.watch(rawFcmTokenProvider);
-    final announcementsState = ref.watch(announcementsProvider);
+    final query = ref.watch(announcementQueryProvider);
+    final announcementsState = ref.watch(filteredAnnouncementsProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -152,6 +160,28 @@ class _HomePageState extends ConsumerState<HomePage> {
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
+          TextField(
+            controller: _searchController,
+            decoration: InputDecoration(
+              hintText: 'Cari judul atau kategori pengumuman...',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: query.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.clear),
+                      tooltip: 'Hapus pencarian',
+                      onPressed: () {
+                        _searchController.clear();
+                        ref.read(announcementQueryProvider.notifier).clear();
+                      },
+                    )
+                  : null,
+              border: const OutlineInputBorder(),
+              isDense: true,
+            ),
+            onChanged: (value) =>
+                ref.read(announcementQueryProvider.notifier).setQuery(value),
+          ),
+          const SizedBox(height: 12),
           announcementsState.when(
             loading: () => const Center(
               child: Padding(
@@ -169,10 +199,15 @@ class _HomePageState extends ConsumerState<HomePage> {
               ],
             ),
             data: (items) => items.isEmpty
-                ? const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 24.0),
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24.0),
                     child: Center(
-                      child: Text('Belum ada pengumuman kampus saat ini.'),
+                      child: Text(
+                        query.trim().isEmpty
+                            ? 'Belum ada pengumuman kampus saat ini.'
+                            : 'Tidak ada pengumuman yang cocok dengan "${query.trim()}".',
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   )
                 : Column(
