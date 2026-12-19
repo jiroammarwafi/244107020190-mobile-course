@@ -123,6 +123,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 ),
                 const SizedBox(height: 20),
                 TextFormField(
+                  key: const Key('login-email-field'),
                   controller: _emailController,
                   decoration: const InputDecoration(
                     labelText: 'Email Kampus',
@@ -138,6 +139,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
+                  key: const Key('login-password-field'),
                   controller: _passwordController,
                   obscureText: true,
                   decoration: const InputDecoration(
@@ -163,6 +165,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     ),
                   ),
                 ElevatedButton(
+                  key: const Key('login-submit-button'),
                   onPressed: authState.isLoading ? null : _handleLogin,
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),

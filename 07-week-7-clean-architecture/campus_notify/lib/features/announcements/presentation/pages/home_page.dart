@@ -24,6 +24,7 @@ class HomePage extends ConsumerWidget {
         title: const Text('Campus Notify - Beranda'),
         actions: [
           IconButton(
+            key: const Key('home-logout-button'),
             icon: const Icon(Icons.logout),
             tooltip: 'Logout',
             onPressed: () => ref.read(authStateProvider.notifier).logout(),
@@ -209,6 +210,7 @@ class _AiAssistantEntryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return OutlinedButton.icon(
+      key: const Key('home-ai-button'),
       icon: const Icon(Icons.smart_toy_outlined),
       label: const Text('Tanya Asisten AI Kampus'),
       onPressed: () => context.go(AppRoutes.aiChat),
@@ -246,6 +248,7 @@ class _AnnouncementSearchBarState
     );
 
     return TextField(
+      key: const Key('home-search-field'),
       controller: _searchController,
       decoration: InputDecoration(
         hintText: 'Cari judul atau kategori pengumuman...',
