@@ -12,8 +12,9 @@ class FakeAnnouncementRepository implements AnnouncementRepository {
   final bool fail;
 
   @override
-  Future<({List<Announcement> items, Failure? failure})>
-  fetchAnnouncements() async {
+  Future<({List<Announcement> items, Failure? failure})> fetchAnnouncements({
+    bool forceRefresh = false,
+  }) async {
     if (fail) {
       return (
         items: const <Announcement>[],
