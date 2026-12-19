@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/format.dart';
+import '../../../../core/monitoring/telemetry_service.dart';
 import '../../../../routes.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../notifications/presentation/providers/push_providers.dart';
@@ -23,6 +24,12 @@ class HomePage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Campus Notify - Beranda'),
         actions: [
+          IconButton(
+            key: const Key('home-telemetry-button'),
+            icon: const Icon(Icons.monitor_heart_outlined),
+            tooltip: 'Diagnostik Telemetry Beta',
+            onPressed: () => _showBetaTelemetryDialog(context, ref),
+          ),
           IconButton(
             key: const Key('home-logout-button'),
             icon: const Icon(Icons.logout),
@@ -204,16 +211,24 @@ class _TopicSubscriptionTileState
   }
 }
 
-class _AiAssistantEntryButton extends StatelessWidget {
+class _AiAssistantEntryButton extends ConsumerWidget {
   const _AiAssistantEntryButton();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return OutlinedButton.icon(
       key: const Key('home-ai-button'),
       icon: const Icon(Icons.smart_toy_outlined),
       label: const Text('Tanya Asisten AI Kampus'),
-      onPressed: () => context.go(AppRoutes.aiChat),
+      onPressed: () {
+        ref
+            .read(telemetryServiceProvider)
+            .logEvent(
+              'ai_assistant_opened',
+              parameters: {'screen_name': 'home'},
+            );
+        context.go(AppRoutes.aiChat);
+      },
     );
   }
 }
@@ -331,13 +346,13 @@ class _AnnouncementsSliverBody extends ConsumerWidget {
   }
 }
 
-class _AnnouncementTile extends StatelessWidget {
+class _AnnouncementTile extends ConsumerWidget {
   const _AnnouncementTile({required this.item});
 
   final Announcement item;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return ListTile(
       leading: const Icon(Icons.campaign, color: Colors.blue),
       title: Text(item.title),
@@ -345,7 +360,108 @@ class _AnnouncementTile extends StatelessWidget {
         '${item.category} • ${formatAnnouncementDate(item.publishedAt)}',
       ),
       trailing: const Icon(Icons.chevron_right),
-      onTap: () => context.go(AppRoutes.announcement(item.id)),
+      onTap: () {
+        ref
+            .read(telemetryServiceProvider)
+            .logEvent(
+              'announcement_opened',
+              parameters: {
+                'announcement_id': item.id,
+                'category': item.category,
+              },
+            );
+        context.go(AppRoutes.announcement(item.id));
+      },
     );
   }
+}
+
+Future<void> _showBetaTelemetryDialog(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  final telemetry = ref.read(telemetryServiceProvider);
+  final messenger = ScaffoldMessenger.of(context);
+
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Diagnostik Telemetry Beta'),
+      content: const Text(
+        'Kandidat rilis v1.2.0+3. Event dan laporan di bawah ini tidak '
+        'menyertakan email, token, maupun data pribadi pengguna.',
+      ),
+      actions: [
+        TextButton(
+          key: const Key('telemetry-analytics-button'),
+          onPressed: () async {
+            await telemetry.logEvent(
+              'beta_feedback_sent',
+              parameters: {'screen_name': 'home'},
+            );
+            if (ctx.mounted) Navigator.of(ctx).pop();
+            messenger.showSnackBar(
+              const SnackBar(
+                content: Text('Event Analytics beta_feedback_sent tercatat.'),
+                duration: Duration(seconds: 2),
+              ),
+            );
+          },
+          child: const Text('Kirim Event Beta'),
+        ),
+        TextButton(
+          key: const Key('telemetry-nonfatal-button'),
+          onPressed: () async {
+            await telemetry.recordNonFatalError(
+              StateError('Simulasi non-fatal beta check'),
+              StackTrace.current,
+              reason: 'Uji Crashlytics non-fatal dari dialog beta',
+            );
+            if (ctx.mounted) Navigator.of(ctx).pop();
+            messenger.showSnackBar(
+              const SnackBar(
+                content: Text('Laporan non-fatal Crashlytics dikirim.'),
+                duration: Duration(seconds: 2),
+              ),
+            );
+          },
+          child: const Text('Uji Non-Fatal'),
+        ),
+        TextButton(
+          key: const Key('telemetry-fatal-button'),
+          onPressed: () {
+            Navigator.of(ctx).pop();
+            showDialog<void>(
+              context: context,
+              builder: (confirmCtx) => AlertDialog(
+                title: const Text('Konfirmasi Uji Crash Fatal'),
+                content: const Text(
+                  'Hanya jalankan pada perangkat/emulator uji untuk memverifikasi '
+                  'Firebase Crashlytics. Aplikasi akan tertutup.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(confirmCtx).pop(),
+                    child: const Text('Batal'),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.of(confirmCtx).pop();
+                      telemetry.triggerTestFatalCrash();
+                    },
+                    child: const Text('Picu Crash Uji'),
+                  ),
+                ],
+              ),
+            );
+          },
+          child: const Text('Uji Crash Fatal'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: const Text('Tutup'),
+        ),
+      ],
+    ),
+  );
 }
