@@ -7,11 +7,22 @@ import '../datasources/api_errors.dart';
 import '../models/announcement_model.dart';
 
 class AnnouncementRepositoryImpl implements AnnouncementRepository {
-  AnnouncementRepositoryImpl({required this._dio});
+  AnnouncementRepositoryImpl({
+    required this._dio,
+    this._cacheTtl = const Duration(minutes: 5),
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now;
 
   // Disiapkan untuk integrasi API kampus nyata (saat ini memakai fallback data lokal).
   // ignore: unused_field
   final Dio _dio;
+  final Duration _cacheTtl;
+  final DateTime Function() _now;
+
+  List<Announcement>? _cachedItems;
+  DateTime? _cachedAt;
+  int fetchFromSourceCount = 0;
+  int cacheHitCount = 0;
 
   static final List<Map<String, Object?>> _mockPayload = [
     {
@@ -38,16 +49,39 @@ class AnnouncementRepositoryImpl implements AnnouncementRepository {
     },
   ];
 
+  bool get _hasFreshCache {
+    if (_cachedItems == null || _cachedAt == null) return false;
+    return _now().difference(_cachedAt!) < _cacheTtl;
+  }
+
+  void clearCache() {
+    _cachedItems = null;
+    _cachedAt = null;
+  }
+
   @override
-  Future<({List<Announcement> items, Failure? failure})>
-  fetchAnnouncements() async {
+  Future<({List<Announcement> items, Failure? failure})> fetchAnnouncements({
+    bool forceRefresh = false,
+  }) async {
+    if (!forceRefresh && _hasFreshCache) {
+      cacheHitCount++;
+      return (items: _cachedItems!, failure: null);
+    }
+
     try {
+      fetchFromSourceCount++;
       await Future.delayed(const Duration(milliseconds: 200));
       final items = _mockPayload
           .map((row) => AnnouncementModel.fromMap(row).toEntity())
           .toList();
+      _cachedItems = items;
+      _cachedAt = _now();
       return (items: items, failure: null);
     } on DioException catch (e) {
+      // Stale-while-revalidate fallback: kembalikan cache lama jika tersedia.
+      if (_cachedItems != null) {
+        return (items: _cachedItems!, failure: null);
+      }
       return (items: const <Announcement>[], failure: mapDioErrorToFailure(e));
     } catch (e) {
       return (
