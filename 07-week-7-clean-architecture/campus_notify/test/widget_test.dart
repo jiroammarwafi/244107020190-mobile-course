@@ -35,8 +35,9 @@ class _FakeAnnouncementRepo implements AnnouncementRepository {
   }
 
   @override
-  Future<({List<Announcement> items, Failure? failure})>
-  fetchAnnouncements() async {
+  Future<({List<Announcement> items, Failure? failure})> fetchAnnouncements({
+    bool forceRefresh = false,
+  }) async {
     return (items: items, failure: null);
   }
 }

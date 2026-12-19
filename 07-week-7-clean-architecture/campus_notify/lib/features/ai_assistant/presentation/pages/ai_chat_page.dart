@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../routes.dart';
+import '../../domain/entities/chat_message.dart';
 import '../providers/ai_providers.dart';
 
 class AiChatPage extends ConsumerStatefulWidget {
@@ -98,7 +99,9 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
 
   @override
   Widget build(BuildContext context) {
-    final chatState = ref.watch(aiChatProvider);
+    final hasApiKey = ref.watch(aiChatProvider.select((s) => s.hasApiKey));
+    final notice = ref.watch(aiChatProvider.select((s) => s.notice));
+    final isLoading = ref.watch(aiChatProvider.select((s) => s.isLoading));
 
     return Scaffold(
       appBar: AppBar(
@@ -115,9 +118,7 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
         ),
         actions: [
           IconButton(
-            icon: Icon(
-              chatState.hasApiKey ? Icons.vpn_key : Icons.vpn_key_outlined,
-            ),
+            icon: Icon(hasApiKey ? Icons.vpn_key : Icons.vpn_key_outlined),
             tooltip: 'Atur API Key AI',
             onPressed: _showApiKeyDialog,
           ),
@@ -125,86 +126,23 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
       ),
       body: Column(
         children: [
-          if (chatState.notice != null)
+          if (notice != null)
             Container(
               width: double.infinity,
               color: Colors.amber.shade100,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Text(
-                chatState.notice!,
+                notice,
                 style: const TextStyle(fontSize: 12, color: Colors.black87),
               ),
             ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  ActionChip(
-                    label: const Text('Jadwal UTS?'),
-                    onPressed: chatState.isLoading
-                        ? null
-                        : () => _send('Jadwal UTS?'),
-                  ),
-                  const SizedBox(width: 8),
-                  ActionChip(
-                    label: const Text('Info Beasiswa?'),
-                    onPressed: chatState.isLoading
-                        ? null
-                        : () => _send('Info Beasiswa?'),
-                  ),
-                  const SizedBox(width: 8),
-                  ActionChip(
-                    label: const Text('Kelas Mobile?'),
-                    onPressed: chatState.isLoading
-                        ? null
-                        : () => _send('Kelas Mobile pindah ke mana?'),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          _QuickPromptBar(isLoading: isLoading, onSelect: _send),
           Expanded(
-            child: ListView.builder(
-              controller: _scrollController,
-              padding: const EdgeInsets.all(12),
-              itemCount: chatState.messages.length,
-              itemBuilder: (context, index) {
-                final msg = chatState.messages[index];
-                final align = msg.isUser
-                    ? Alignment.centerRight
-                    : Alignment.centerLeft;
-                final bgColor = msg.isUser
-                    ? Colors.blue.shade700
-                    : msg.isFallback
-                    ? Colors.orange.shade50
-                    : Colors.grey.shade200;
-                final textColor = msg.isUser ? Colors.white : Colors.black87;
-
-                return Align(
-                  alignment: align,
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    padding: const EdgeInsets.all(12),
-                    constraints: const BoxConstraints(maxWidth: 300),
-                    decoration: BoxDecoration(
-                      color: bgColor,
-                      borderRadius: BorderRadius.circular(12),
-                      border: msg.isFallback
-                          ? Border.all(color: Colors.orange.shade300)
-                          : null,
-                    ),
-                    child: Text(
-                      msg.text,
-                      style: TextStyle(color: textColor, height: 1.4),
-                    ),
-                  ),
-                );
-              },
+            child: RepaintBoundary(
+              child: _ChatMessageList(scrollController: _scrollController),
             ),
           ),
-          if (chatState.isLoading)
+          if (isLoading)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 8),
               child: LinearProgressIndicator(),
@@ -228,13 +166,105 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
                   const SizedBox(width: 8),
                   IconButton.filled(
                     icon: const Icon(Icons.send),
-                    onPressed: chatState.isLoading ? null : () => _send(),
+                    onPressed: isLoading ? null : () => _send(),
                   ),
                 ],
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _QuickPromptBar extends StatelessWidget {
+  const _QuickPromptBar({required this.isLoading, required this.onSelect});
+
+  final bool isLoading;
+  final ValueChanged<String> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            ActionChip(
+              label: const Text('Jadwal UTS?'),
+              onPressed: isLoading ? null : () => onSelect('Jadwal UTS?'),
+            ),
+            const SizedBox(width: 8),
+            ActionChip(
+              label: const Text('Info Beasiswa?'),
+              onPressed: isLoading ? null : () => onSelect('Info Beasiswa?'),
+            ),
+            const SizedBox(width: 8),
+            ActionChip(
+              label: const Text('Kelas Mobile?'),
+              onPressed: isLoading
+                  ? null
+                  : () => onSelect('Kelas Mobile pindah ke mana?'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ChatMessageList extends ConsumerWidget {
+  const _ChatMessageList({required this.scrollController});
+
+  final ScrollController scrollController;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final messages = ref.watch(aiChatProvider.select((s) => s.messages));
+
+    return ListView.builder(
+      controller: scrollController,
+      padding: const EdgeInsets.all(12),
+      itemCount: messages.length,
+      itemBuilder: (context, index) => _ChatBubble(message: messages[index]),
+    );
+  }
+}
+
+class _ChatBubble extends StatelessWidget {
+  const _ChatBubble({required this.message});
+
+  final ChatMessage message;
+
+  @override
+  Widget build(BuildContext context) {
+    final align = message.isUser ? Alignment.centerRight : Alignment.centerLeft;
+    final bgColor = message.isUser
+        ? Colors.blue.shade700
+        : message.isFallback
+        ? Colors.orange.shade50
+        : Colors.grey.shade200;
+    final textColor = message.isUser ? Colors.white : Colors.black87;
+
+    return Align(
+      alignment: align,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.all(12),
+        constraints: const BoxConstraints(maxWidth: 300),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(12),
+          border: message.isFallback
+              ? Border.all(color: Colors.orange.shade300)
+              : null,
+        ),
+        child: Text(
+          message.text,
+          style: TextStyle(color: textColor, height: 1.4),
+        ),
       ),
     );
   }

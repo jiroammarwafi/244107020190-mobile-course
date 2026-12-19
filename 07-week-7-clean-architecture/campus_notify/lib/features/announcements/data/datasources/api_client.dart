@@ -4,7 +4,14 @@ import '../../../auth/data/datasources/token_store.dart';
 import '../../../auth/domain/repositories/auth_repository.dart';
 
 Dio buildApiClient(TokenStore store, AuthRepository auth) {
-  final dio = Dio(BaseOptions(baseUrl: 'https://example-campus-api.test'));
+  final dio = Dio(
+    BaseOptions(
+      baseUrl: 'https://example-campus-api.test',
+      connectTimeout: const Duration(seconds: 10),
+      receiveTimeout: const Duration(seconds: 15),
+      headers: const {'Accept-Encoding': 'gzip'},
+    ),
+  );
   dio.interceptors.add(
     InterceptorsWrapper(
       onRequest: (options, handler) async {
