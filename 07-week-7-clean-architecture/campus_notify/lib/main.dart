@@ -1,7 +1,6 @@
-import 'dart:ui';
-
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -39,12 +38,16 @@ void main() async {
       .initialize(
         onNavigate: (route) => router.go(route),
         onToken: (token) async {
-          debugPrint('FCM Token siap: ${formatTokenPreview(token)}');
+          if (kDebugMode) {
+            debugPrint('FCM Token siap: ${formatTokenPreview(token)}');
+          }
         },
       );
   if (pushFailure != null) {
     final sanitizedMessage = LogSanitizer.sanitize(pushFailure.message);
-    debugPrint('Push init info: $sanitizedMessage');
+    if (kDebugMode) {
+      debugPrint('Push init info: $sanitizedMessage');
+    }
     await container
         .read(telemetryServiceProvider)
         .recordNonFatalError(

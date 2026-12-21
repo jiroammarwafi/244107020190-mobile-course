@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../../core/failures.dart';
+import '../../../../core/monitoring/log_sanitizer.dart';
 import '../../../announcements/data/datasources/api_errors.dart';
 import '../../domain/repositories/ai_repository.dart';
 import '../datasources/ai_key_store.dart';
@@ -43,7 +44,9 @@ class AiRepositoryImpl implements AiRepository {
       await _keyStore.saveApiKey(apiKey);
       return null;
     } catch (e) {
-      return LocalFailure('Gagal menyimpan API key: $e');
+      return LocalFailure(
+        'Gagal menyimpan API key: ${LogSanitizer.sanitize(e.toString())}',
+      );
     }
   }
 
@@ -53,7 +56,9 @@ class AiRepositoryImpl implements AiRepository {
       await _keyStore.clearApiKey();
       return null;
     } catch (e) {
-      return LocalFailure('Gagal menghapus API key: $e');
+      return LocalFailure(
+        'Gagal menghapus API key: ${LogSanitizer.sanitize(e.toString())}',
+      );
     }
   }
 
@@ -95,8 +100,12 @@ class AiRepositoryImpl implements AiRepository {
 
       final response = await _dio.post<Map<String, dynamic>>(
         _endpoint,
-        queryParameters: {'key': apiKey},
-        options: Options(headers: {'Content-Type': 'application/json'}),
+        options: Options(
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+        ),
         data: {
           'system_instruction': {
             'parts': [
@@ -135,7 +144,9 @@ class AiRepositoryImpl implements AiRepository {
     } catch (e) {
       return (
         reply: null,
-        failure: UnexpectedFailure('Terjadi kesalahan layanan AI: $e'),
+        failure: UnexpectedFailure(
+          'Terjadi kesalahan layanan AI: ${LogSanitizer.sanitize(e.toString())}',
+        ),
       );
     }
   }

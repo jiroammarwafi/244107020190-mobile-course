@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -90,7 +89,6 @@ class _StatusHeaderCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tokenPreview = ref.watch(fcmTokenPreviewProvider);
-    final rawToken = ref.watch(rawFcmTokenProvider);
 
     return Card(
       color: Colors.blue.shade800,
@@ -132,24 +130,6 @@ class _StatusHeaderCard extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  if (rawToken != null)
-                    IconButton(
-                      icon: const Icon(
-                        Icons.copy,
-                        color: Colors.white,
-                        size: 16,
-                      ),
-                      tooltip: 'Salin Token',
-                      onPressed: () {
-                        Clipboard.setData(ClipboardData(text: rawToken));
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('FCM Token disalin ke clipboard!'),
-                            duration: Duration(seconds: 2),
-                          ),
-                        );
-                      },
-                    ),
                 ],
               ),
             ),

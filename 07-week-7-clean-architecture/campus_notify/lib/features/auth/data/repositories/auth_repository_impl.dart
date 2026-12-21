@@ -1,4 +1,5 @@
 import '../../../../core/failures.dart';
+import '../../../../core/monitoring/log_sanitizer.dart';
 import '../../domain/entities/auth_session.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/token_store.dart';
@@ -17,7 +18,9 @@ class AuthRepositoryImpl implements AuthRepository {
     } catch (e) {
       return (
         isLoggedIn: false,
-        failure: LocalFailure('Gagal membaca sesi lokal: $e'),
+        failure: LocalFailure(
+          'Gagal membaca sesi lokal: ${LogSanitizer.sanitize(e.toString())}',
+        ),
       );
     }
   }
@@ -36,9 +39,10 @@ class AuthRepositoryImpl implements AuthRepository {
         );
       }
 
+      final stamp = DateTime.now().microsecondsSinceEpoch;
       final model = AuthSessionModel(
-        access: 'mock-access-for-$email',
-        refresh: 'mock-refresh-for-$email',
+        access: 'mock-access-$stamp',
+        refresh: 'mock-refresh-$stamp',
         email: email,
       );
       await _tokenStore.save(access: model.access, refresh: model.refresh);
@@ -46,7 +50,9 @@ class AuthRepositoryImpl implements AuthRepository {
     } catch (e) {
       return (
         session: null,
-        failure: LocalFailure('Gagal menyimpan sesi login: $e'),
+        failure: LocalFailure(
+          'Gagal menyimpan sesi login: ${LogSanitizer.sanitize(e.toString())}',
+        ),
       );
     }
   }
@@ -71,7 +77,9 @@ class AuthRepositoryImpl implements AuthRepository {
       await _tokenStore.clear();
       return (
         accessToken: null,
-        failure: AuthFailure('Gagal memperbarui token sesi: $e'),
+        failure: AuthFailure(
+          'Gagal memperbarui token sesi: ${LogSanitizer.sanitize(e.toString())}',
+        ),
       );
     }
   }
@@ -82,7 +90,9 @@ class AuthRepositoryImpl implements AuthRepository {
       await _tokenStore.clear();
       return null;
     } catch (e) {
-      return LocalFailure('Gagal menghapus sesi: $e');
+      return LocalFailure(
+        'Gagal menghapus sesi: ${LogSanitizer.sanitize(e.toString())}',
+      );
     }
   }
 }

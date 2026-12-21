@@ -1,17 +1,63 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
 
 import '../../../auth/data/datasources/token_store.dart';
 import '../../../auth/domain/repositories/auth_repository.dart';
 
-Dio buildApiClient(TokenStore store, AuthRepository auth) {
+const String defaultApiBaseUrl = String.fromEnvironment(
+  'API_BASE_URL',
+  defaultValue: 'https://example-campus-api.test',
+);
+
+/// Membuat [HttpClient] yang hanya mempercayai sertifikat CA ter-pin
+/// dan selalu menolak sertifikat tidak dikenal.
+HttpClient buildPinnedHttpClient(List<int> pinnedCaBytes) {
+  if (pinnedCaBytes.isEmpty) {
+    throw ArgumentError.value(
+      pinnedCaBytes,
+      'pinnedCaBytes',
+      'Bytes sertifikat CA untuk pinning tidak boleh kosong.',
+    );
+  }
+  final context = SecurityContext(withTrustedRoots: false)
+    ..setTrustedCertificatesBytes(pinnedCaBytes);
+  final client = HttpClient(context: context);
+  client.badCertificateCallback = (_, _, _) => false;
+  return client;
+}
+
+Dio buildApiClient(
+  TokenStore store,
+  AuthRepository auth, {
+  String baseUrl = defaultApiBaseUrl,
+  List<int>? pinnedCaBytes,
+}) {
+  final parsed = Uri.tryParse(baseUrl);
+  if (parsed == null || parsed.scheme.toLowerCase() != 'https') {
+    throw ArgumentError.value(
+      baseUrl,
+      'baseUrl',
+      'Komunikasi API wajib menggunakan HTTPS.',
+    );
+  }
+
   final dio = Dio(
     BaseOptions(
-      baseUrl: 'https://example-campus-api.test',
+      baseUrl: baseUrl,
       connectTimeout: const Duration(seconds: 10),
       receiveTimeout: const Duration(seconds: 15),
       headers: const {'Accept-Encoding': 'gzip'},
     ),
   );
+
+  if (pinnedCaBytes != null) {
+    dio.httpClientAdapter = IOHttpClientAdapter(
+      createHttpClient: () => buildPinnedHttpClient(pinnedCaBytes),
+    );
+  }
+
   dio.interceptors.add(
     InterceptorsWrapper(
       onRequest: (options, handler) async {
