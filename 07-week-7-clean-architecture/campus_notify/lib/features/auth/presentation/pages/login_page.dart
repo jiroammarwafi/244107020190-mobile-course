@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,9 +15,11 @@ class LoginPage extends ConsumerStatefulWidget {
 
 class _LoginPageState extends ConsumerState<LoginPage> {
   final _emailController = TextEditingController(
-    text: 'mahasiswa@kampus.ac.id',
+    text: kDebugMode ? 'mahasiswa@kampus.ac.id' : '',
   );
-  final _passwordController = TextEditingController(text: 'password123');
+  final _passwordController = TextEditingController(
+    text: kDebugMode ? 'password123' : '',
+  );
   final _formKey = GlobalKey<FormState>();
 
   @override
@@ -59,69 +62,71 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 24),
-                Card(
-                  color: Colors.blue.shade50,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    side: BorderSide(color: Colors.blue.shade200),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Row(
-                          children: [
-                            Icon(Icons.vpn_key, size: 16, color: Colors.blue),
-                            SizedBox(width: 6),
-                            Text(
-                              'FCM Token Perangkat (Debug):',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
+                if (kDebugMode) ...[
+                  Card(
+                    color: Colors.blue.shade50,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      side: BorderSide(color: Colors.blue.shade200),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Row(
+                            children: [
+                              Icon(Icons.vpn_key, size: 16, color: Colors.blue),
+                              SizedBox(width: 6),
+                              Text(
+                                'FCM Token Perangkat (Debug):',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        SelectableText(
-                          tokenPreview,
-                          style: const TextStyle(
-                            fontFamily: 'monospace',
-                            fontSize: 12,
-                            color: Colors.black87,
+                            ],
                           ),
-                        ),
-                        if (rawToken != null)
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton.icon(
-                              icon: const Icon(Icons.copy, size: 14),
-                              label: const Text(
-                                'Salin Token Penuh',
-                                style: TextStyle(fontSize: 12),
-                              ),
-                              onPressed: () {
-                                Clipboard.setData(
-                                  ClipboardData(text: rawToken),
-                                );
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'FCM Token disalin ke clipboard!',
+                          const SizedBox(height: 4),
+                          SelectableText(
+                            tokenPreview,
+                            style: const TextStyle(
+                              fontFamily: 'monospace',
+                              fontSize: 12,
+                              color: Colors.black87,
+                            ),
+                          ),
+                          if (rawToken != null)
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton.icon(
+                                icon: const Icon(Icons.copy, size: 14),
+                                label: const Text(
+                                  'Salin Token Penuh',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                                onPressed: () {
+                                  Clipboard.setData(
+                                    ClipboardData(text: rawToken),
+                                  );
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'FCM Token disalin ke clipboard!',
+                                      ),
+                                      duration: Duration(seconds: 2),
                                     ),
-                                    duration: Duration(seconds: 2),
-                                  ),
-                                );
-                              },
+                                  );
+                                },
+                              ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 20),
+                  const SizedBox(height: 20),
+                ],
                 TextFormField(
                   key: const Key('login-email-field'),
                   controller: _emailController,
